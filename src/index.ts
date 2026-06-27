@@ -1,5 +1,5 @@
 import {createServer} from 'node:http'
-import { createApplication } from './app'
+import { createApplication } from './app/index.js'
 
 async function main(){
     try {
