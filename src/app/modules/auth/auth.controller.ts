@@ -1,11 +1,11 @@
 import {Request, Response} from 'express'
-import { signInPayloadModel, signUpPayloadModel } from './auth.models.js'
+import { signInPayloadModel, signUpPayloadModel, userProfilePayloadModel } from './auth.models.js'
 import { db } from '../../../db/index.js'
 import { usersTable } from '../../../db/schema.js'
 import { eq } from 'drizzle-orm'
 import {randomBytes, createHmac} from 'node:crypto'
 import { create } from 'node:domain'
-import { createUserToken } from '../../common/utils/token.js'
+import { createUserToken, UserTokenPayload } from '../../common/utils/token.js'
 
 
 
@@ -74,6 +74,19 @@ class AuthenticationController{
         return res.status(200).json({
             message: "Signed in successfully",
             data : {token}
+        })
+    }
+
+    public async userProfile(req: Request, res: Response){
+        //@ts-ignore
+        const {id} = req.user! as UserTokenPayload
+
+        const [user] = await db.select().from(usersTable).where(eq(usersTable.id,id))
+
+        return res.json({
+            firstName : user?.firstName,
+            lastName : user?.lastName,
+            email : user?.email
         })
     }
 }

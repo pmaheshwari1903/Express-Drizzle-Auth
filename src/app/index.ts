@@ -1,6 +1,7 @@
 import express from "express";
 import type { Express } from "express";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { authenticationMiddleware } from "./modules/auth/auth.middleware.js";
 
 export function createApplication() : Express {
     const app = express()
@@ -8,6 +9,7 @@ export function createApplication() : Express {
 
     // Middleware
     app.use(express.json())
+    app.use(authenticationMiddleware())
 
 
     // routes
