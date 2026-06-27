@@ -1,5 +1,5 @@
 import {Request, Response} from 'express'
-import { signUpPayloadModel } from './auth.models.js'
+import { signInPayloadModel, signUpPayloadModel } from './auth.models.js'
 import { db } from '../../../db/index.js'
 import { usersTable } from '../../../db/schema.js'
 import { eq } from 'drizzle-orm'
@@ -40,6 +40,40 @@ class AuthenticationController{
         return res.status(201).json({
             message : "User has been created successfully!",
             data : {id : result?.[0]}
+        })
+    }
+
+    public async signIn(req : Request, res: Response){
+        console.log("Headers:", req.headers);
+        console.log("Content-Type:", req.headers["content-type"]);
+        console.log("Body:", req.body);
+        const validationResult = await signInPayloadModel.safeParseAsync(req.body)
+        if(validationResult.error) return res.status(400).json({
+            message : 'body Validation Failed',
+            error : validationResult.error.issues
+        })
+        const {email, password} = validationResult.data
+        
+        const users = await db.select().from(usersTable).where(eq(usersTable.email, email))
+        const user = users[0]
+        if(!user) return res.status(404).json({
+            message: "User Not Found"
+        })
+
+        const salt = user.salt
+        if(!salt || !user.password) return res.status(401).json({
+            message: "Invalid credentials"
+        })
+
+        const hashed = createHmac('sha256', salt).update(password).digest('hex')
+
+        if(user.password !== hashed) return res.status(401).json({
+            message: "Invalid credentials"
+        })
+
+        return res.status(200).json({
+            message: "Signed in successfully",
+            data : {token : 1}
         })
     }
 }
