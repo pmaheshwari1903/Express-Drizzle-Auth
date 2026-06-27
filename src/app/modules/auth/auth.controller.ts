@@ -5,6 +5,7 @@ import { usersTable } from '../../../db/schema.js'
 import { eq } from 'drizzle-orm'
 import {randomBytes, createHmac} from 'node:crypto'
 import { create } from 'node:domain'
+import { createUserToken } from '../../common/utils/token.js'
 
 
 
@@ -44,9 +45,6 @@ class AuthenticationController{
     }
 
     public async signIn(req : Request, res: Response){
-        console.log("Headers:", req.headers);
-        console.log("Content-Type:", req.headers["content-type"]);
-        console.log("Body:", req.body);
         const validationResult = await signInPayloadModel.safeParseAsync(req.body)
         if(validationResult.error) return res.status(400).json({
             message : 'body Validation Failed',
@@ -71,9 +69,11 @@ class AuthenticationController{
             message: "Invalid credentials"
         })
 
+        const token = createUserToken({id : user.id})
+
         return res.status(200).json({
             message: "Signed in successfully",
-            data : {token : 1}
+            data : {token}
         })
     }
 }
